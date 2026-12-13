@@ -403,7 +403,15 @@
 
   <audio id="bgMusic" loop preload="auto"></audio>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+    const SUPABASE_URL = 'https://zpjsqeduiewynituaqoi.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_BbAyVx2r0_D2t3W-ooa_uQ_RDmZgYrh';
+
+    const supabaseClient = (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
     const TRACKS = [
       { title: 'Christmast is coming', file: 'Christmast is coming.mp3' },
       { title: 'Hòa nhịp giáng sinh', file: 'Hòa nhịp giáng sinh.mp3' },
@@ -502,6 +510,15 @@
       toast.classList.add('show');
       clearTimeout(toast._t);
       toast._t = setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+
+    function generateShortId(len = 6) {
+      const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+      let id = '';
+      for (let i = 0; i < len; i++) {
+        id += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return id;
     }
 
     function renderTrackList() {
@@ -676,37 +693,27 @@
       resetBtn.style.display = isCustom ? 'flex' : 'none';
     }
 
-    function encodePhotosForHash(sources) {
-      const json = JSON.stringify(sources);
-      const bytes = new TextEncoder().encode(json);
-      let bin = '';
-      for (let i = 0; i < bytes.length; i++) {
-        bin += String.fromCharCode(bytes[i]);
-      }
-      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    }
+    async function loadInitialPhotos() {
+      const params = new URLSearchParams(window.location.search);
+      const galleryId = params.get('id');
 
-    function decodePhotosFromHash(hashStr) {
-      if (!hashStr || !hashStr.startsWith('#imgs=')) return null;
-      const b64 = hashStr.slice(6).replace(/-/g, '+').replace(/_/g, '/');
-      const pad = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
-      const bin = atob(b64 + pad);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) {
-        bytes[i] = bin.charCodeAt(i);
-      }
-      const arr = JSON.parse(new TextDecoder().decode(bytes));
-      return Array.isArray(arr) && arr.length ? arr : null;
-    }
+      if (galleryId && supabaseClient) {
+        try {
+          const { data, error } = await supabaseClient
+            .from('galleries')
+            .select('photos')
+            .eq('id', galleryId)
+            .single();
 
-    function loadInitialPhotos() {
-      try {
-        const fromHash = decodePhotosFromHash(window.location.hash);
-        if (fromHash) {
-          rebuildFalling(fromHash, true);
-          return;
+          if (!error && data && Array.isArray(data.photos) && data.photos.length) {
+            rebuildFalling(data.photos, true);
+            return;
+          }
+          showToast('Không tìm thấy bộ ảnh của link này');
+        } catch (e) {
+          showToast('Lỗi tải bộ ảnh từ database');
         }
-      } catch (e) {}
+      }
 
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
@@ -725,7 +732,7 @@
         reader.onload = (ev) => {
           const img = new Image();
           img.onload = () => {
-            const maxDim = 420;
+            const maxDim = 540;
             let w = img.width;
             let h = img.height;
             if (w > maxDim || h > maxDim) {
@@ -741,7 +748,7 @@
             c.width = w;
             c.height = h;
             c.getContext('2d').drawImage(img, 0, 0, w, h);
-            resolve(c.toDataURL('image/jpeg', 0.65));
+            resolve(c.toDataURL('image/jpeg', 0.72));
           };
           img.src = ev.target.result;
         };
@@ -1122,7 +1129,7 @@
     });
 
     photoInput.addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files || []).slice(0, 8);
+      const files = Array.from(e.target.files || []).slice(0, 12);
       if (!files.length) return;
       showToast('Đang xử lý ảnh...');
       const compressed = await Promise.all(files.map(compressImage));
@@ -1130,30 +1137,39 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(compressed));
       } catch (err) {}
-      showToast(`Đã cập nhật ${compressed.length} ảnh! Bấm Tạo link để gửi`);
+      showToast(`Đã cập nhật ${compressed.length} ảnh! Bấm Tạo link để lấy link ngắn`);
     });
 
     resetBtn.addEventListener('click', () => {
       localStorage.removeItem(STORAGE_KEY);
-      history.replaceState(null, '', window.location.pathname + window.location.search);
+      history.replaceState(null, '', window.location.pathname);
       rebuildFalling(DEFAULT_PHOTOS, false);
       showToast('Đã khôi phục ảnh mặc định');
     });
 
     shareBtn.addEventListener('click', async () => {
-      const sourcesToShare = hasCustomPhotos ? activeSources : DEFAULT_PHOTOS;
-      const encoded = encodePhotosForHash(sourcesToShare);
-      const shareUrl = `${window.location.origin}${window.location.pathname}${window.location.search}#imgs=${encoded}`;
+      if (!supabaseClient) {
+        showToast('Chưa khởi tạo được Supabase');
+        return;
+      }
+      const sourcesToSave = hasCustomPhotos ? activeSources : DEFAULT_PHOTOS;
+      const id = generateShortId(6);
 
-      if (shareUrl.length > 180000) {
-        showToast('Bộ ảnh hơi nặng, thử chọn ít ảnh hơn (3–5 ảnh)');
+      showToast('Đang tạo link ngắn...');
+      const { error } = await supabaseClient
+        .from('galleries')
+        .insert({ id, photos: sourcesToSave });
+
+      if (error) {
+        showToast('Lưu database lỗi, kiểm tra bảng galleries');
         return;
       }
 
-      history.replaceState(null, '', `#imgs=${encoded}`);
+      const shareUrl = `${window.location.origin}${window.location.pathname}?id=${id}`;
+      history.replaceState(null, '', `?id=${id}`);
       try {
         await navigator.clipboard.writeText(shareUrl);
-        showToast('Đã sao chép link có ảnh! Gửi cho người kia mở là thấy');
+        showToast('Đã sao chép link ngắn! Gửi cho người kia xem');
       } catch (e) {
         prompt('Copy link dưới đây để gửi:', shareUrl);
       }
