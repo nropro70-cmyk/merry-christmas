@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Merry Christmas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #133644 0%, #081825 58%, #040b12 100%);
+      font-family: 'Quicksand', sans-serif;
+      color: #fff;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    .top-bar {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .toolbar-group {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .pill-btn, .icon-btn {
+      height: 38px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(11, 27, 40, 0.62);
+      backdrop-filter: blur(10px);
+      color: #fff;
+      font-family: 'Quicksand', sans-serif;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s, background 0.2s, border-color 0.2s;
+    }
+
+    .pill-btn {
+      padding: 0 14px;
+      gap: 6px;
+      max-width: 210px;
+    }
+
+    .pill-btn span.label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      width: 38px;
+      font-size: 16px;
+    }
+
+    .pill-btn:hover, .icon-btn:hover {
+      transform: translateY(-1px);
+      background: rgba(23, 52, 76, 0.82);
+      border-color: rgba(255, 234, 175, 0.45);
+    }
+
+    #toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 40;
+      background: rgba(15, 35, 52, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #giftTrigger {
+      position: fixed;
+      left: 50%;
+      bottom: 4.8%;
+      transform: translateX(-50%) scale(0);
+      z-index: 15;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      background: #1a2430;
+      color: #fff;
+      font-size: 18px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s;
+      opacity: 0;
+    }
+
+    #giftTrigger.visible {
+      transform: translateX(-50%) scale(1);
+      opacity: 1;
+      animation: pulseGift 2.2s infinite ease-in-out;
+    }
+
+    @keyframes pulseGift {
+      0%, 100% { transform: translateX(-50%) scale(1); }
+      50% { transform: translateX(-50%) scale(1.08); }
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(4, 11, 18, 0.6);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .card {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      background: linear-gradient(160deg, rgba(22, 41, 57, 0.94), rgba(11, 23, 35, 0.96));
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 22px;
+      padding: 26px 24px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58);
+      transform: translateY(16px) scale(0.96);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .overlay.active .card {
+      transform: translateY(0) scale(1);
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      background: none;
+      border: none;
+      color: rgba(255, 255, 255, 0.65);
+      font-size: 24px;
+      cursor: pointer;
+    }
+
+    .close-btn:hover {
+      color: #fff;
+    }
+
+    .card h1 {
+      font-family: 'Dancing Script', cursive;
+      font-size: 2.25rem;
+      text-align: center;
+      color: #f6fbff;
+      text-shadow: 0 2px 14px rgba(255, 230, 150, 0.35);
+      margin-bottom: 14px;
+    }
+
+    .card h2 {
+      font-size: 1.12rem;
+      margin-bottom: 6px;
+      color: #ffe8a8;
+    }
+
+    .card p {
+      font-size: 0.87rem;
+      line-height: 1.6;
+      color: rgba(240, 247, 255, 0.88);
+      margin-bottom: 11px;
+    }
+
+    .signature {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.25rem;
+      text-align: right;
+      color: #ffe6a3;
+      margin: 4px 0 16px;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .primary-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 10px 18px;
+      background: linear-gradient(135deg, #e05353, #c93b3b);
+      color: #fff;
+      font-family: 'Quicksand', sans-serif;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(224, 83, 83, 0.45);
+    }
+
+    .secondary-btn {
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      padding: 9px 14px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-family: 'Quicksand', sans-serif;
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    .mini-tree {
+      font-size: 2rem;
+      line-height: 1;
+    }
+
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 14px 0 4px;
+    }
+
+    .track-item {
+      width: 100%;
+      text-align: left;
+      padding: 12px 15px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+      color: rgba(245, 250, 255, 0.92);
+      font-family: 'Quicksand', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.18s, background 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .track-item:hover {
+      transform: translateX(2px);
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .track-item.active {
+      background: linear-gradient(135deg, rgba(255, 232, 163, 0.2), rgba(142, 246, 228, 0.1));
+      border-color: rgba(255, 232, 163, 0.72);
+      color: #fff2c6;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    }
+
+    .track-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .track-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.28);
+      flex-shrink: 0;
+    }
+
+    .track-item.active .track-dot {
+      background: #ffe394;
+      box-shadow: 0 0 10px #ffe394;
+    }
+
+    .track-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .track-badge {
+      font-size: 0.78rem;
+      color: rgba(255, 242, 198, 0.85);
+      flex-shrink: 0;
+    }
+
+    #photoModal img {
+      max-width: min(86vw, 420px);
+      max-height: 78vh;
+      border-radius: 16px;
+      border: 3px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
+      object-fit: cover;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div class="top-bar">
+    <div class="toolbar-group">
+      <button id="uploadBtn" class="pill-btn">📷 <span class="label">Chọn ảnh</span></button>
+      <button id="shareBtn" class="pill-btn">🔗 <span class="label">Tạo link</span></button>
+      <button id="resetBtn" class="icon-btn" title="Khôi phục ảnh mặc định" style="display:none;">↺</button>
+    </div>
+    <div class="toolbar-group">
+      <button id="playlistBtn" class="pill-btn" title="Chọn bài hát">🎵 <span id="currentTrackLabel" class="label">Nhạc</span></button>
+      <button id="musicBtn" class="icon-btn" title="Bật/Tắt nhạc">🔇</button>
+    </div>
+  </div>
+
+  <input type="file" id="photoInput" accept="image/*" multiple hidden />
+  <div id="toast"></div>
+  <button id="giftTrigger" title="Mở thiệp">🎁</button>
+
+  <div id="musicModal" class="overlay">
+    <div class="card">
+      <button class="close-btn" id="closeMusic">&times;</button>
+      <h2>Chọn nhạc Giáng sinh</h2>
+      <p>Chạm vào một bài để phát ngay:</p>
+      <div id="trackList" class="track-list"></div>
+    </div>
+  </div>
+
+  <div id="letterModal" class="overlay">
+    <div class="card">
+      <button class="close-btn" id="closeLetter">&times;</button>
+      <h1>Merry Christmas</h1>
+      <p>Ngoài kia gió đông đã thổi về, ánh đèn Giáng sinh cũng đã bắt đầu thắp sáng khắp phố phường. Gửi cậu bức thư nhỏ này cùng thật nhiều hơi ấm giữa mùa đông se lạnh.</p>
+      <p>Chúc cậu một mùa Giáng sinh thật bình an, luôn giữ được nụ cười rạng rỡ trên môi và có những khoảnh khắc thật trọn vẹn bên gia đình, người thương.</p>
+      <p>Mong rằng dưới ánh sao đêm Noel, mọi điều dịu dàng nhất và những ước mơ của cậu sẽ từ từ nhẹ nhàng trở thành hiện thực. Giáng sinh an lành nhé! 🎄</p>
+      <div class="signature">With love,</div>
+      <div class="card-footer">
+        <div class="btn-group">
+          <button class="primary-btn" id="openGiftBtn">Mở quà 🎁</button>
+          <button class="secondary-btn" id="cardUploadBtn">📷 Thay ảnh</button>
+        </div>
+        <div class="mini-tree">🎄🎁</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="photoModal" class="overlay">
+    <img id="previewImg" src="" alt="Kỷ niệm" />
+  </div>
+
+  <audio id="bgMusic" loop preload="auto"></audio>
+
+  <script>
+    const TRACKS = [
+      { title: 'Christmast is coming', file: 'Christmast is coming.mp3' },
+      { title: 'Hòa nhịp giáng sinh', file: 'Hòa nhịp giáng sinh.mp3' },
+      { title: 'Chờ anh chút thôi', file: 'Chờ anh chút thôi.mp3' }
+    ];
+
+    const STORAGE_KEY = 'noel_user_photos_v1';
+
+    const WISHES = [
+      'Ấm áp mùa đông ❄️',
+      'Bình an & yêu thương ♡',
+      'Kỷ niệm thật đẹp 🎁',
+      'Mùa Noel thật vui 🌟',
+      'Merry Christmas! 🎄',
+      'Luôn rạng rỡ nhé 🎄',
+      'Giáng sinh an lành ✨',
+      'Ước mơ thành thật ✨',
+      'Mùa đông ấm áp ❄️'
+    ];
+
+    function makePlaceholder(label, c1, c2) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="420">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/>
+        </linearGradient></defs>
+        <rect width="320" height="420" rx="22" fill="url(#g)"/>
+        <circle cx="160" cy="175" r="58" fill="rgba(255,255,255,0.22)"/>
+        <text x="160" y="188" font-size="46" text-anchor="middle" fill="#fff">🎄</text>
+        <text x="160" y="285" font-family="sans-serif" font-size="22" font-weight="600" text-anchor="middle" fill="#fff">${label}</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    const DEFAULT_PHOTOS = [
+      makePlaceholder('Kỷ niệm 01', '#2c5364', '#203a43'),
+      makePlaceholder('Kỷ niệm 02', '#3a6073', '#16222a'),
+      makePlaceholder('Kỷ niệm 03', '#4b6cb7', '#182848'),
+      makePlaceholder('Kỷ niệm 04', '#5f2c82', '#49a09d'),
+      makePlaceholder('Kỷ niệm 05', '#2b5876', '#4e4376'),
+      makePlaceholder('Kỷ niệm 06', '#1e3c72', '#2a5298')
+    ];
+
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+    const giftTrigger = document.getElementById('giftTrigger');
+    const letterModal = document.getElementById('letterModal');
+    const musicModal = document.getElementById('musicModal');
+    const photoModal = document.getElementById('photoModal');
+    const previewImg = document.getElementById('previewImg');
+    const playlistBtn = document.getElementById('playlistBtn');
+    const currentTrackLabel = document.getElementById('currentTrackLabel');
+    const trackListEl = document.getElementById('trackList');
+    const musicBtn = document.getElementById('musicBtn');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const cardUploadBtn = document.getElementById('cardUploadBtn');
+    const shareBtn = document.getElementById('shareBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const photoInput = document.getElementById('photoInput');
+    const toast = document.getElementById('toast');
+    const bgMusic = document.getElementById('bgMusic');
+
+    let currentTrackIndex = 0;
+    let activeSources = [...DEFAULT_PHOTOS];
+    let hasCustomPhotos = false;
+
+    let W = 0;
+    let H = 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let mode = 'tree';
+    let treeProgress = 0;
+    let explodeAlpha = 1;
+    let baseSpinAngle = 0;
+    let swipeOffsetX = 0;
+    let targetSwipeOffsetX = 0;
+    let viewScale = 1;
+    let targetScale = 1;
+    let lastTime = performance.now();
+
+    let isSwiping = false;
+    let didSwipeMove = false;
+    let lastSwipeX = 0;
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+
+    const stars = [];
+    const snow = [];
+    const treeParticles = [];
+    const spiralRibbon = [];
+    const butterflies = [];
+    const fallingItems = [];
+    const loadedImages = [];
+    let renderedPhotoBoxes = [];
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+
+    function renderTrackList() {
+      trackListEl.innerHTML = '';
+      TRACKS.forEach((track, idx) => {
+        const isCurrent = idx === currentTrackIndex;
+        const isPlaying = isCurrent && !bgMusic.paused;
+        const btn = document.createElement('button');
+        btn.className = 'track-item' + (isCurrent ? ' active' : '');
+
+        const left = document.createElement('div');
+        left.className = 'track-left';
+
+        const dot = document.createElement('span');
+        dot.className = 'track-dot';
+
+        const name = document.createElement('span');
+        name.className = 'track-name';
+        name.textContent = track.title;
+
+        const badge = document.createElement('span');
+        badge.className = 'track-badge';
+        badge.textContent = isPlaying ? '♫ Đang phát' : (isCurrent ? 'Đã chọn' : '▶');
+
+        left.append(dot, name);
+        btn.append(left, badge);
+        btn.addEventListener('click', () => selectTrack(idx, true));
+        trackListEl.appendChild(btn);
+      });
+    }
+
+    function selectTrack(idx, autoPlay = false) {
+      if (!TRACKS.length) return;
+      currentTrackIndex = idx;
+      const track = TRACKS[idx];
+      bgMusic.src = encodeURI(track.file);
+      currentTrackLabel.textContent = track.title;
+      playlistBtn.title = track.title;
+      renderTrackList();
+      if (autoPlay) {
+        bgMusic.play().then(() => {
+          musicBtn.textContent = '🔊';
+          renderTrackList();
+          showToast(track.title);
+        }).catch(() => {
+          showToast(`Không phát được ${track.file}`);
+        });
+      }
+    }
+
+    if (TRACKS.length) {
+      selectTrack(0, false);
+    }
+
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function initEnvironment() {
+      stars.length = 0;
+      for (let i = 0; i < 155; i++) {
+        stars.push({
+          x: Math.random() * W,
+          y: Math.random() * H * 0.84,
+          r: Math.random() * 1.35 + 0.35,
+          phase: Math.random() * Math.PI * 2,
+          speed: Math.random() * 2 + 1
+        });
+      }
+
+      snow.length = 0;
+      for (let i = 0; i < 85; i++) {
+        snow.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: Math.random() * 1.9 + 0.65,
+          vy: Math.random() * 26 + 14,
+          vx: Math.random() * 12 - 6,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      const canopyPalette = ['#7be0d6', '#9ff2e7', '#d8fff9', '#ffe99c', '#ffd3e0', '#b8e8ff'];
+      treeParticles.length = 0;
+      for (let i = 0; i < 720; i++) {
+        const t = Math.pow(Math.random(), 0.88);
+        const angle = Math.random() * Math.PI * 2;
+        const radiusFactor = Math.sqrt(Math.random());
+        treeParticles.push({
+          t,
+          angle,
+          radiusFactor,
+          size: Math.random() * 1.65 + 0.65,
+          color: canopyPalette[Math.floor(Math.random() * canopyPalette.length)],
+          twinkle: Math.random() * Math.PI * 2,
+          vx: (Math.random() - 0.5) * 220,
+          vy: (Math.random() - 0.55) * 200,
+          ox: 0,
+          oy: 0
+        });
+      }
+
+      spiralRibbon.length = 0;
+      const ribbonCount = 190;
+      for (let i = 0; i < ribbonCount; i++) {
+        const t = i / (ribbonCount - 1);
+        spiralRibbon.push({
+          t,
+          angle: t * Math.PI * 13.5,
+          color: i % 5 === 0 ? '#ffeaa7' : '#d8fff8'
+        });
+      }
+
+      butterflies.length = 0;
+      const bColors = [
+        'rgba(235, 196, 226, 0.72)',
+        'rgba(246, 226, 155, 0.72)',
+        'rgba(196, 232, 248, 0.7)'
+      ];
+      for (let i = 0; i < 9; i++) {
+        butterflies.push({
+          rx: (Math.random() - 0.5) * 0.78,
+          ry: Math.random() * 0.52 + 0.14,
+          scale: Math.random() * 0.42 + 0.62,
+          phase: Math.random() * Math.PI * 2,
+          drift: Math.random() * 0.8 + 0.4,
+          rot: (Math.random() - 0.5) * 0.7,
+          color: bColors[i % bColors.length]
+        });
+      }
+    }
+
+    function resetFallingItem(item, initial = false) {
+      item.nx = 0.16 + Math.random() * 0.68;
+      item.y = initial ? -Math.random() * H * 0.85 : -110 - Math.random() * 140;
+      item.vy = item.type === 'photo' ? 34 + Math.random() * 18 : 28 + Math.random() * 15;
+      item.vx = (Math.random() - 0.5) * 14;
+      item.swayPhase = Math.random() * Math.PI * 2;
+      item.swayAmp = 8 + Math.random() * 12;
+      item.depth = 0.82 + Math.random() * 0.34;
+    }
+
+    function rebuildFalling(sources, isCustom = false) {
+      activeSources = [...sources];
+      hasCustomPhotos = isCustom;
+      loadedImages.length = 0;
+      sources.forEach((src) => {
+        const img = new Image();
+        img.src = src;
+        loadedImages.push(img);
+      });
+
+      fallingItems.length = 0;
+      loadedImages.forEach((img) => {
+        const obj = { type: 'photo', img };
+        resetFallingItem(obj, true);
+        fallingItems.push(obj);
+      });
+
+      WISHES.forEach((text) => {
+        const obj = { type: 'wish', text };
+        resetFallingItem(obj, true);
+        fallingItems.push(obj);
+      });
+
+      resetBtn.style.display = isCustom ? 'flex' : 'none';
+    }
+
+    function encodePhotosForHash(sources) {
+      const json = JSON.stringify(sources);
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) {
+        bin += String.fromCharCode(bytes[i]);
+      }
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodePhotosFromHash(hashStr) {
+      if (!hashStr || !hashStr.startsWith('#imgs=')) return null;
+      const b64 = hashStr.slice(6).replace(/-/g, '+').replace(/_/g, '/');
+      const pad = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
+      const bin = atob(b64 + pad);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) {
+        bytes[i] = bin.charCodeAt(i);
+      }
+      const arr = JSON.parse(new TextDecoder().decode(bytes));
+      return Array.isArray(arr) && arr.length ? arr : null;
+    }
+
+    function loadInitialPhotos() {
+      try {
+        const fromHash = decodePhotosFromHash(window.location.hash);
+        if (fromHash) {
+          rebuildFalling(fromHash, true);
+          return;
+        }
+      } catch (e) {}
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (Array.isArray(saved) && saved.length) {
+          rebuildFalling(saved, true);
+          return;
+        }
+      } catch (e) {}
+
+      rebuildFalling(DEFAULT_PHOTOS, false);
+    }
+
+    function compressImage(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 420;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL('image/jpeg', 0.65));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    initEnvironment();
+    loadInitialPhotos();
+
+    function getSnowTopY(x) {
+      const base = H * 0.87;
+      return base + Math.sin((x / W) * Math.PI * 2.05 + 0.3) * 12;
+    }
+
+    function drawSnowHill() {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 16) {
+        ctx.lineTo(x, getSnowTopY(x));
+      }
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(0, H * 0.85, 0, H);
+      grad.addColorStop(0, '#d7e6f0');
+      grad.addColorStop(0.5, '#b6cde0');
+      grad.addColorStop(1, '#93b1cb');
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawButterfly(x, y, scale, flap, rot, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.scale(scale, scale);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.15;
+      const wingSpan = 16 * (0.45 + 0.55 * Math.abs(Math.sin(flap)));
+
+      [-1, 1].forEach((dir) => {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(dir * wingSpan, -14, dir * (wingSpan + 6), -2, 0, 2);
+        ctx.bezierCurveTo(dir * (wingSpan + 2), 12, dir * (wingSpan * 0.6), 14, 0, 3);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    function drawStar(cx, cy, spikes, outerR, innerR, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      let rot = (Math.PI / 2) * 3;
+      const step = Math.PI / spikes;
+      ctx.moveTo(cx, cy - outerR);
+      for (let i = 0; i < spikes; i++) {
+        ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+        rot += step;
+        ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+        rot += step;
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#fff099';
+      ctx.shadowColor = '#ffd54f';
+      ctx.shadowBlur = 18;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawGiftBoxes(cx, baseY, alpha, scaleFactor) {
+      const boxes = [
+        { dx: -34, w: 17, h: 14 },
+        { dx: -15, w: 13, h: 11 },
+        { dx: 14, w: 15, h: 13 },
+        { dx: 32, w: 18, h: 15 }
+      ];
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.78;
+      ctx.strokeStyle = 'rgba(245, 250, 255, 0.85)';
+      ctx.lineWidth = 1.1;
+      boxes.forEach((b) => {
+        const bw = b.w * scaleFactor;
+        const bh = b.h * scaleFactor;
+        const bx = cx + b.dx * scaleFactor - bw / 2;
+        const by = baseY - bh + 3 * scaleFactor;
+        ctx.strokeRect(bx, by, bw, bh);
+        ctx.beginPath();
+        ctx.moveTo(bx + bw / 2, by);
+        ctx.lineTo(bx + bw / 2, by + bh);
+        ctx.moveTo(bx, by + bh * 0.45);
+        ctx.lineTo(bx + bw, by + bh * 0.45);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    function drawTree(dt, now) {
+      swipeOffsetX += (targetSwipeOffsetX - swipeOffsetX) * Math.min(1, dt * 10);
+      viewScale += (targetScale - viewScale) * Math.min(1, dt * 10);
+
+      const cx = W * 0.5 + swipeOffsetX * 0.25;
+      const baseY = getSnowTopY(cx);
+      const treeH = Math.min(H * 0.54, 420) * viewScale;
+      const maxR = treeH * 0.41;
+      const totalAngle = baseSpinAngle + swipeOffsetX * 0.012;
+
+      if (mode === 'tree') {
+        treeProgress = Math.min(1, treeProgress + dt * 0.25);
+        if (!isSwiping) {
+          baseSpinAngle += dt * 0.36;
+        }
+        if (treeProgress >= 0.98 && !giftTrigger.classList.contains('visible')) {
+          giftTrigger.classList.add('visible');
+        }
+      } else if (mode === 'exploding') {
+        explodeAlpha = Math.max(0, explodeAlpha - dt * 0.95);
+        if (explodeAlpha <= 0) mode = 'falling';
+      }
+
+      if (mode === 'tree') {
+        const trunkH = 32 * viewScale * Math.min(1, treeProgress * 3);
+        const trunkW = Math.max(7, 9 * viewScale);
+        ctx.save();
+        ctx.fillStyle = '#5a3d2b';
+        ctx.fillRect(cx - trunkW / 2, baseY - trunkH + 4 * viewScale, trunkW, trunkH);
+        ctx.restore();
+      }
+
+      treeParticles.forEach((p) => {
+        if (p.t > treeProgress) return;
+        let px;
+        let py;
+        if (mode === 'tree') {
+          const r = (1 - p.t) * maxR * p.radiusFactor;
+          const a = p.angle + totalAngle * 0.32;
+          px = cx + Math.cos(a) * r;
+          py = baseY - 22 * viewScale - p.t * treeH + Math.sin(a) * r * 0.18;
+          p.ox = px;
+          p.oy = py;
+        } else {
+          p.ox += p.vx * dt;
+          p.oy += p.vy * dt;
+          px = p.ox;
+          py = p.oy;
+        }
+
+        const twinkle = 0.5 + 0.45 * Math.sin(now * 0.0045 + p.twinkle);
+        ctx.save();
+        ctx.globalAlpha = twinkle * (mode === 'tree' ? 0.92 : explodeAlpha);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(px, py, p.size * viewScale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      if (mode === 'tree' || mode === 'exploding') {
+        ctx.save();
+        ctx.globalAlpha = mode === 'tree' ? 0.88 : explodeAlpha;
+        ctx.beginPath();
+        let started = false;
+        spiralRibbon.forEach((pt) => {
+          if (pt.t > treeProgress) return;
+          const r = (1 - pt.t) * maxR * 1.03;
+          const a = pt.angle + totalAngle;
+          const sx = cx + Math.cos(a) * r;
+          const sy = baseY - 22 * viewScale - pt.t * treeH + Math.sin(a) * r * 0.2;
+          if (!started) {
+            ctx.moveTo(sx, sy);
+            started = true;
+          } else {
+            ctx.lineTo(sx, sy);
+          }
+        });
+        ctx.strokeStyle = 'rgba(225, 252, 248, 0.72)';
+        ctx.lineWidth = Math.max(1.1, 1.5 * viewScale);
+        ctx.shadowColor = '#b5f5ec';
+        ctx.shadowBlur = 7;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (mode === 'tree' && treeProgress > 0.88) {
+        const reveal = (treeProgress - 0.88) / 0.12;
+        drawStar(cx, baseY - 25 * viewScale - treeH, 5, 14 * viewScale, 6 * viewScale, reveal);
+        drawGiftBoxes(cx, baseY, reveal, viewScale);
+      }
+
+      const bAlpha = mode === 'tree' ? Math.max(0, (treeProgress - 0.85) / 0.15) : 0.82;
+      if (bAlpha > 0) {
+        butterflies.forEach((b, idx) => {
+          const bx = W * 0.5 + b.rx * Math.min(W, 960) + Math.sin(now * 0.0012 * b.drift + idx) * 14;
+          const by = H * b.ry + Math.cos(now * 0.0015 * b.drift + idx) * 10;
+          drawButterfly(bx, by, b.scale, now * 0.009 + b.phase, b.rot, b.color);
+        });
+      }
+    }
+
+    function drawRoundedImage(img, x, y, w, h, r) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      ctx.clip();
+      if (img.complete && img.naturalWidth > 0) {
+        const imgRatio = img.naturalWidth / img.naturalHeight;
+        const boxRatio = w / h;
+        let sx = 0;
+        let sy = 0;
+        let sw = img.naturalWidth;
+        let sh = img.naturalHeight;
+        if (imgRatio > boxRatio) {
+          sw = img.naturalHeight * boxRatio;
+          sx = (img.naturalWidth - sw) / 2;
+        } else {
+          sh = img.naturalWidth / boxRatio;
+          sy = (img.naturalHeight - sh) / 2;
+        }
+        ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+      } else {
+        ctx.fillStyle = '#1e3547';
+        ctx.fillRect(x, y, w, h);
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawFalling(dt, now) {
+      swipeOffsetX += (targetSwipeOffsetX - swipeOffsetX) * Math.min(1, dt * 10);
+      viewScale += (targetScale - viewScale) * Math.min(1, dt * 10);
+      renderedPhotoBoxes = [];
+
+      fallingItems.forEach((item) => {
+        item.y += item.vy * item.depth * dt;
+        item.nx += item.vx * 0.0002 * dt;
+        if (item.nx < 0.14) item.nx = 0.86;
+        if (item.nx > 0.86) item.nx = 0.14;
+
+        const sway = Math.sin(now * 0.0014 + item.swayPhase) * item.swayAmp;
+        const x = item.nx * W + sway + swipeOffsetX * 0.35;
+        const y = item.y;
+        const scale = item.depth * viewScale;
+
+        if (y > getSnowTopY(x) + 55) {
+          resetFallingItem(item, false);
+          return;
+        }
+
+        const fadeOut = y > getSnowTopY(x) - 25 ? Math.max(0, (getSnowTopY(x) + 55 - y) / 80) : 1;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, fadeOut);
+
+        if (item.type === 'photo') {
+          const w = 96 * scale;
+          const h = 128 * scale;
+          const rx = x - w / 2;
+          const ry = y - h / 2;
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+          ctx.shadowBlur = 14 * scale;
+          drawRoundedImage(item.img, rx, ry, w, h, 8 * scale);
+          renderedPhotoBoxes.push({ x: rx, y: ry, w, h, src: item.img.src });
+        } else {
+          const fontSize = Math.max(13, Math.round(17 * scale));
+          ctx.font = `600 ${fontSize}px 'Dancing Script', cursive`;
+          ctx.fillStyle = '#f2f9ff';
+          ctx.shadowColor = 'rgba(155, 225, 255, 0.55)';
+          ctx.shadowBlur = 9;
+          ctx.textAlign = 'center';
+          ctx.fillText(item.text, x, y);
+        }
+
+        ctx.restore();
+      });
+    }
+
+    function render(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      ctx.clearRect(0, 0, W, H);
+
+      stars.forEach((s) => {
+        const a = 0.25 + 0.75 * Math.abs(Math.sin(now * 0.0015 * s.speed + s.phase));
+        ctx.fillStyle = `rgba(255, 255, 255, ${a.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      snow.forEach((f) => {
+        f.y += f.vy * dt;
+        f.x += (f.vx + Math.sin(now * 0.001 + f.phase) * 8) * dt;
+        if (f.y > getSnowTopY(f.x)) {
+          f.y = -5;
+          f.x = Math.random() * W;
+        }
+        if (f.x < -10) f.x = W + 10;
+        if (f.x > W + 10) f.x = -10;
+        ctx.fillStyle = 'rgba(214, 232, 246, 0.45)';
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      if (mode === 'tree' || mode === 'exploding') {
+        drawTree(dt, now);
+      } else {
+        butterflies.forEach((b, idx) => {
+          const bx = W * 0.5 + b.rx * Math.min(W, 960) + Math.sin(now * 0.0012 * b.drift + idx) * 14;
+          const by = H * b.ry + Math.cos(now * 0.0015 * b.drift + idx) * 10;
+          drawButterfly(bx, by, b.scale, now * 0.009 + b.phase, b.rot, b.color);
+        });
+        drawFalling(dt, now);
+      }
+
+      drawSnowHill();
+      requestAnimationFrame(render);
+    }
+    requestAnimationFrame(render);
+
+    canvas.addEventListener('pointerdown', (e) => {
+      tryPlayMusic();
+      isSwiping = true;
+      didSwipeMove = false;
+      lastSwipeX = e.clientX;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isSwiping) return;
+      const dx = e.clientX - lastSwipeX;
+      if (Math.abs(dx) > 4) didSwipeMove = true;
+      targetSwipeOffsetX = Math.max(-180, Math.min(180, targetSwipeOffsetX + dx));
+      lastSwipeX = e.clientX;
+    });
+
+    window.addEventListener('pointerup', () => {
+      isSwiping = false;
+    });
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        isSwiping = false;
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        pinchStartDist = Math.hypot(dx, dy);
+        pinchStartScale = targetScale;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        didSwipeMove = true;
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy);
+        targetScale = Math.max(0.7, Math.min(1.65, pinchStartScale * (dist / pinchStartDist)));
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) {
+        pinchStartDist = 0;
+      }
+    }, { passive: true });
+
+    [uploadBtn, cardUploadBtn].forEach((btn) => {
+      btn.addEventListener('click', () => photoInput.click());
+    });
+
+    photoInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []).slice(0, 8);
+      if (!files.length) return;
+      showToast('Đang xử lý ảnh...');
+      const compressed = await Promise.all(files.map(compressImage));
+      rebuildFalling(compressed, true);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(compressed));
+      } catch (err) {}
+      showToast(`Đã cập nhật ${compressed.length} ảnh! Bấm Tạo link để gửi`);
+    });
+
+    resetBtn.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+      rebuildFalling(DEFAULT_PHOTOS, false);
+      showToast('Đã khôi phục ảnh mặc định');
+    });
+
+    shareBtn.addEventListener('click', async () => {
+      const sourcesToShare = hasCustomPhotos ? activeSources : DEFAULT_PHOTOS;
+      const encoded = encodePhotosForHash(sourcesToShare);
+      const shareUrl = `${window.location.origin}${window.location.pathname}${window.location.search}#imgs=${encoded}`;
+
+      if (shareUrl.length > 180000) {
+        showToast('Bộ ảnh hơi nặng, thử chọn ít ảnh hơn (3–5 ảnh)');
+        return;
+      }
+
+      history.replaceState(null, '', `#imgs=${encoded}`);
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast('Đã sao chép link có ảnh! Gửi cho người kia mở là thấy');
+      } catch (e) {
+        prompt('Copy link dưới đây để gửi:', shareUrl);
+      }
+    });
+
+    playlistBtn.addEventListener('click', () => {
+      renderTrackList();
+      musicModal.classList.add('active');
+    });
+
+    document.getElementById('closeMusic').addEventListener('click', () => {
+      musicModal.classList.remove('active');
+    });
+
+    function tryPlayMusic() {
+      if (!TRACKS.length || !bgMusic.src) return;
+      bgMusic.play().then(() => {
+        musicBtn.textContent = '🔊';
+        renderTrackList();
+      }).catch(() => {});
+    }
+
+    musicBtn.addEventListener('click', () => {
+      if (!TRACKS.length) return;
+      if (bgMusic.paused) {
+        bgMusic.play().then(() => {
+          musicBtn.textContent = '🔊';
+          renderTrackList();
+        }).catch(() => {
+          showToast('Không phát được file nhạc');
+        });
+      } else {
+        bgMusic.pause();
+        musicBtn.textContent = '🔇';
+        renderTrackList();
+      }
+    });
+
+    giftTrigger.addEventListener('click', () => {
+      tryPlayMusic();
+      letterModal.classList.add('active');
+    });
+
+    document.getElementById('closeLetter').addEventListener('click', () => {
+      letterModal.classList.remove('active');
+    });
+
+    document.getElementById('openGiftBtn').addEventListener('click', () => {
+      tryPlayMusic();
+      letterModal.classList.remove('active');
+      giftTrigger.classList.remove('visible');
+      mode = 'exploding';
+    });
+
+    canvas.addEventListener('click', (e) => {
+      if (didSwipeMove) return;
+      tryPlayMusic();
+      if (mode !== 'falling') return;
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      for (let i = renderedPhotoBoxes.length - 1; i >= 0; i--) {
+        const b = renderedPhotoBoxes[i];
+        if (mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h) {
+          previewImg.src = b.src;
+          photoModal.classList.add('active');
+          break;
+        }
+      }
+    });
+
+    photoModal.addEventListener('click', () => {
+      photoModal.classList.remove('active');
+    });
+  </script>
+</body>
+</html>
